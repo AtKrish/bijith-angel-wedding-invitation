@@ -6,6 +6,7 @@ export function initRings(config) {
   const fallback = document.querySelector('#ring-fallback');
   const stage = document.querySelector('#ring-stage');
   const closing = document.querySelector('#closing');
+  const announceReady = () => window.dispatchEvent(new Event('invitation:rings-ready'));
   if (!canvas || !stage || !closing) return;
 
   let renderer;
@@ -14,6 +15,7 @@ export function initRings(config) {
   } catch (error) {
     if (fallback) fallback.hidden = false;
     console.warn('WebGL is unavailable; showing the ring illustration.', error);
+    announceReady();
     return;
   }
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -48,10 +50,9 @@ export function initRings(config) {
   let mergeProgress = 0;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let celebrated = false;
-  try { celebrated = sessionStorage.getItem('ring-interlock-celebrated') === '1'; } catch {}
   const ringSpecs = [
-    { side: -1, startEuler: new THREE.Euler(-0.18, 0.42, -0.22), endEuler: new THREE.Euler(0.38, 0.12, -0.06) },
-    { side: 1, startEuler: new THREE.Euler(0.2, -0.4, 0.22), endEuler: new THREE.Euler(-0.38, -0.12, 0.06) }
+    { side: -1, startEuler: new THREE.Euler(-0.18, 0.42, -0.22) },
+    { side: 1, startEuler: new THREE.Euler(0.2, -0.4, 0.22) }
   ];
 
   new GLTFLoader().load(config.assets.ringModel, gltf => {
@@ -85,7 +86,6 @@ export function initRings(config) {
       rig.add(model);
       rig.userData.side = spec.side;
       rig.userData.startQuaternion = new THREE.Quaternion().setFromEuler(spec.startEuler);
-      rig.userData.endQuaternion = new THREE.Quaternion().setFromEuler(spec.endEuler);
       rig.userData.phase = spec.side * 0.8;
       scene.add(rig);
       models[index] = rig;
@@ -95,9 +95,11 @@ export function initRings(config) {
     document.body.classList.add('has-webgl-rings');
     updateScrollState();
     renderOnce();
+    announceReady();
   }, undefined, error => {
     console.warn(`Unable to load ring model: ${config.assets.ringModel}`, error);
     if (fallback) fallback.hidden = false;
+    announceReady();
   });
 
   function resize() {
@@ -164,7 +166,6 @@ export function initRings(config) {
   function celebrateInterlock() {
     if (celebrated) return;
     celebrated = true;
-    try { sessionStorage.setItem('ring-interlock-celebrated', '1'); } catch {}
     document.body.classList.add('ring-lock-sparkle');
     window.setTimeout(() => document.body.classList.remove('ring-lock-sparkle'), 700);
     if (reducedMotion) return;
@@ -238,23 +239,43 @@ export function initRings(config) {
         const viewHeight = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
         const viewWidth = viewHeight * aspect;
         const smooth = animatedProgress * animatedProgress * (3 - 2 * animatedProgress);
+        const mobile = window.innerWidth < 760;
+        const mobileScale = Math.max(0.68, Math.min(1, camera.aspect / 1.3));
+        const scaleFrom = mobile ? 0.48 * mobileScale : 0.62;
+        const scaleTo = mobile ? 0.8 * mobileScale : 0.92;
+        // The reference has two distinct loops with a modest overlap. Set the
+        // final center spacing from each ring's rendered diameter, not viewport
+        // width, so the lock looks consistent across phone and desktop ratios.
+        const ringDiameter = 1.35 * scaleTo;
+        // ring_02.glb is a circular band in its local XY plane (thickness on Z).
+        // For a linked pair, keep one band in that plane and turn the other 90°
+        // around their shared X axis. A center distance of ~0.8 major radii
+        // places each band's opening around the other band instead of making a
+        // flat overlap. The 45° frame tilt lets the camera read both loops.
+        const lockX = ringDiameter * 0.18;
+        const lockFrame = new THREE.Quaternion().setFromAxisAngle(
+          new THREE.Vector3(1, 0, 0), THREE.MathUtils.degToRad(45)
+        );
+        const linkTwist = new THREE.Quaternion().setFromAxisAngle(
+          new THREE.Vector3(1, 0, 0), THREE.MathUtils.degToRad(90)
+        );
         models.forEach(rig => {
           const side = rig.userData.side;
-          const mobile = window.innerWidth < 760;
-          const edgeX = viewWidth * (mobile ? 0.4 : 0.41 - 0.025 * smooth);
-          const lockX = viewWidth * (mobile ? 0.045 : 0.038);
+          // Keep the rings fully on-screen on narrow phones; the old 0.4 value
+          // placed their centers only 10% of the viewport in from each edge.
+          const edgeX = viewWidth * (mobile ? 0.29 : 0.41 - 0.025 * smooth);
           const merge = mergeProgress * mergeProgress * (3 - 2 * mergeProgress);
           const travel = Math.max(smooth, merge);
           const float = reducedMotion ? 0 : Math.sin(time * 0.0018 + rig.userData.phase) * 0.045 * Math.sin(Math.PI * travel);
           const closingScreenY = closing.getBoundingClientRect().top + Math.min(112, closing.offsetHeight * 0.2);
           const lockY = viewHeight * (0.5 - closingScreenY / window.innerHeight);
           const pathY = viewHeight * THREE.MathUtils.lerp(0.34, 0.1, smooth);
-          rig.position.set(side * THREE.MathUtils.lerp(edgeX, lockX, merge), THREE.MathUtils.lerp(pathY, lockY, merge) + float, side * 0.12 * merge);
-          const mobileScale = Math.min(1, camera.aspect / 1.3);
-          const scaleFrom = mobile ? 0.48 * mobileScale : 0.62;
-          const scaleTo = mobile ? 0.8 * mobileScale : 0.92;
-          rig.scale.setScalar(THREE.MathUtils.lerp(scaleFrom, scaleTo, smooth));
-          const orientation = rig.userData.startQuaternion.clone().slerp(rig.userData.endQuaternion, travel);
+          rig.position.set(side * THREE.MathUtils.lerp(edgeX, lockX, merge), THREE.MathUtils.lerp(pathY, lockY, merge) + float, side * 0.12 * (1 - merge));
+          // Scale follows the same merge timeline as position and rotation, so
+          // the rings stop resizing once they have settled into the locked pose.
+          rig.scale.setScalar(THREE.MathUtils.lerp(scaleFrom, scaleTo, travel));
+          const lockQuaternion = side < 0 ? lockFrame : lockFrame.clone().multiply(linkTwist);
+          const orientation = rig.userData.startQuaternion.clone().slerp(lockQuaternion, travel);
           if (!reducedMotion) {
             const envelope = Math.sin(Math.PI * smooth);
             orientation.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(

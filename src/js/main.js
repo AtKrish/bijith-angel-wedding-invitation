@@ -13,14 +13,40 @@ audio.volume = config.audio.initialVolume;
 audio.loop = config.audio.loop;
 
 let ringsStarted = false;
+const loader = document.querySelector('#page-loader');
+const loaderBar = document.querySelector('#loader-progress');
+const loaderTrack = document.querySelector('.loader-track');
+const loaderNote = document.querySelector('#loader-note');
+let ringsReady = false;
+let pageReady = false;
+function setLoadingProgress(value, note) {
+  const progress = Math.max(0, Math.min(100, Math.round(value)));
+  if (loaderBar) loaderBar.style.width = `${progress}%`;
+  if (loaderTrack) loaderTrack.setAttribute('aria-valuenow', String(progress));
+  if (note && loaderNote) loaderNote.textContent = note;
+}
+function finishLoadingIfReady() {
+  if (!pageReady || !ringsReady) return;
+  setLoadingProgress(100, 'Your invitation is ready');
+  window.setTimeout(() => loader?.classList.add('is-ready'), 220);
+}
+window.addEventListener('invitation:rings-ready', () => {
+  ringsReady = true;
+  setLoadingProgress(88, 'Polishing the golden rings');
+  finishLoadingIfReady();
+}, { once: true });
+
 window.startInvitationRings = () => {
   if (ringsStarted) return;
   ringsStarted = true;
-  try { initRings(config); } catch (error) { console.warn('3D rings are unavailable.', error); }
+  try { initRings(config); } catch (error) {
+    console.warn('3D rings are unavailable.', error);
+    window.dispatchEvent(new Event('invitation:rings-ready'));
+  }
 };
 
-// The envelope can open before this bundled module finishes loading. Start the rings when it catches up.
-if (document.body.classList.contains('opened')) window.startInvitationRings();
+// Warm the ring model while the envelope is on screen so it is ready when the invitation opens.
+window.startInvitationRings();
 
 function syncAudio() {
   const playing = !audio.paused;
@@ -58,4 +84,25 @@ if ('IntersectionObserver' in window) {
   revealElements.forEach(el => el.classList.add('visible'));
 }
 document.body.classList.add('js-ready');
+
+setLoadingProgress(24, 'Gathering your photographs');
+const photosReady = Promise.all(config.assets.photos.map(source => new Promise(resolve => {
+  const image = new Image();
+  image.onload = resolve;
+  image.onerror = resolve;
+  image.src = source;
+})));
+Promise.all([photosReady, document.fonts?.ready ?? Promise.resolve()]).then(() => {
+  pageReady = true;
+  setLoadingProgress(72, 'Setting the invitation in place');
+  finishLoadingIfReady();
+});
+
+// Do not strand visitors behind a loader if a browser blocks a remote asset or WebGL callback.
+window.setTimeout(() => {
+  if (loader && !loader.classList.contains('is-ready')) {
+    setLoadingProgress(100, 'Your invitation is ready');
+    loader.classList.add('is-ready');
+  }
+}, 18000);
 

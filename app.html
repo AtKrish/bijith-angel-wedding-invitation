@@ -4,13 +4,51 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#faf7f2" />
-    <meta name="description" content="A wedding invitation from Bijith & Angel, 25 January 2027." />
+    <meta name="description" content="Together with our families, we invite you to celebrate our wedding on 25 January 2027. Open our invitation and share our joy." />
+    <link rel="canonical" href="https://bijith-angel.life/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Bijith &amp; Angel | Wedding Invitation" />
+    <meta property="og:description" content="Together with our families, we invite you to celebrate our wedding on 25 January 2027. Open our invitation and share our joy." />
+    <meta property="og:url" content="https://bijith-angel.life/" />
+    <meta property="og:image" content="https://bijith-angel.life/assets/og-wedding.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Bijith and Angel wedding invitation" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Bijith &amp; Angel | Wedding Invitation" />
+    <meta name="twitter:description" content="You're invited to celebrate the wedding of Bijith &amp; Angel on 25 January 2027." />
+    <meta name="twitter:image" content="https://bijith-angel.life/assets/og-wedding.jpg" />
     <title>Bijith & Angel — Wedding Invitation</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet" />
+    <style>
+      .page-loader{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:24px;background:#f8eedb;transition:opacity .55s ease,visibility .55s ease}
+      .page-loader.is-ready{opacity:0;visibility:hidden;pointer-events:none}
+      .page-loader-card{width:min(100%,328px);min-height:232px;padding:28px 22px 24px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border:1px solid #dbc99f;border-radius:13px;background:linear-gradient(145deg,#fffdf8eF,#f4e9d4eF);box-shadow:0 20px 44px #6753331c;position:relative}
+      .page-loader-card:before,.page-loader-card:after{content:"";position:absolute;width:38px;height:38px;border-color:#d7c39b;border-style:solid;opacity:.85}
+      .page-loader-card:before{top:11px;left:11px;border-width:1px 0 0 1px}.page-loader-card:after{right:11px;bottom:11px;border-width:0 1px 1px 0}
+      .loader-flower{width:42px;height:42px;margin-bottom:10px;position:relative;animation:loader-turn 7s linear infinite}
+      .loader-flower i{position:absolute;left:15px;top:1px;width:12px;height:17px;border-radius:80% 80% 55% 55%;background:linear-gradient(#e9d9b3,#c9b27e);transform-origin:6px 20px}
+      .loader-flower i:nth-child(2){transform:rotate(72deg)}.loader-flower i:nth-child(3){transform:rotate(144deg)}.loader-flower i:nth-child(4){transform:rotate(216deg)}.loader-flower i:nth-child(5){transform:rotate(288deg)}
+      .loader-flower b{position:absolute;left:17px;top:17px;width:8px;height:8px;border-radius:50%;background:#b89a5d}
+      .page-loader .eyebrow{margin:0 0 8px;color:#a98548}.page-loader-title{font:italic 1.48rem/1.2 "Cormorant Garamond",Georgia,serif;color:#553d25;margin:0 0 16px}
+      .loader-track{width:100%;height:8px;border-radius:10px;background:#e8ddc7;overflow:hidden}.loader-progress{height:100%;width:8%;border-radius:inherit;background:linear-gradient(90deg,#c4a46b,#e5cd9b);transition:width .35s ease}
+      .loader-note{font:italic .9rem "Cormorant Garamond",Georgia,serif;color:#a78b5c;margin:12px 0 0}
+      @keyframes loader-turn{to{transform:rotate(360deg)}}
+      @media(prefers-reduced-motion:reduce){.loader-flower{animation:none}.page-loader,.loader-progress{transition:none}}
+    </style>
   </head>
   <body>
+    <div class="page-loader" id="page-loader" role="status" aria-live="polite" aria-label="Preparing the wedding invitation">
+      <div class="page-loader-card">
+        <span class="loader-flower" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><b></b></span>
+        <p class="eyebrow">Almost there</p>
+        <p class="page-loader-title">Preparing your invitation</p>
+        <div class="loader-track" role="progressbar" aria-label="Invitation loading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="8"><div class="loader-progress" id="loader-progress"></div></div>
+        <p class="loader-note" id="loader-note">Warming the letter for your arrival</p>
+      </div>
+    </div>
     <div class="envelope-screen" id="envelope-screen" aria-label="Wedding invitation envelope">
       <div class="envelope-wrap">
         <p class="eyebrow">A little something for you</p>
